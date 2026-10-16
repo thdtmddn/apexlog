@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- GT Steering Wheel Outer Grip Rim (Formula / Sim Racing Style) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M 32,44 C 30,36 40,32 54,32 C 68,32 78,36 76,44 L 78,64 C 78,72 70,76 60,76 L 48,76 C 38,76 30,72 30,64 Z" />
+
+    <!-- Ergonomic Side Grips (Left and Right) -->
+    <path
+        android:fillColor="#E53935"
+        android:pathData="M 28,48 C 26,48 26,60 28,62 C 30,62 31,60 31,48 Z" />
+    <path
+        android:fillColor="#E53935"
+        android:pathData="M 80,48 C 82,48 82,60 80,62 C 78,62 77,60 77,48 Z" />
+
+    <!-- Center Spoke & Hub Display -->
+    <path
+        android:fillColor="#262B35"
+        android:strokeColor="#4A5260"
+        android:strokeWidth="1.5"
+        android:pathData="M 38,52 L 70,52 L 66,66 L 42,66 Z" />
+
+    <!-- Horizontal Connecting Spokes -->
+    <path
+        android:fillColor="#4A5260"
+        android:pathData="M 31,52 L 39,52 L 39,58 L 31,58 Z" />
+    <path
+        android:fillColor="#4A5260"
+        android:pathData="M 69,52 L 77,52 L 77,58 L 69,58 Z" />
+
+    <!-- Telemetry Shift Lights (LED Rev Indicator) -->
+    <path
+        android:fillColor="#00E676"
+        android:pathData="M 42,46 A 2,2 0 1,1 42,42 A 2,2 0 1,1 42,46 Z" />
+    <path
+        android:fillColor="#00E676"
+        android:pathData="M 48,46 A 2,2 0 1,1 48,42 A 2,2 0 1,1 48,46 Z" />
+    <path
+        android:fillColor="#FFEA00"
+        android:pathData="M 54,46 A 2,2 0 1,1 54,42 A 2,2 0 1,1 54,46 Z" />
+    <path
+        android:fillColor="#FF1744"
+        android:pathData="M 60,46 A 2,2 0 1,1 60,42 A 2,2 0 1,1 60,46 Z" />
+    <path
+        android:fillColor="#2979FF"
+        android:pathData="M 66,46 A 2,2 0 1,1 66,42 A 2,2 0 1,1 66,46 Z" />
+
+    <!-- Center Emblem: Apex Racing Triangle -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M 54,55 L 59,63 L 49,63 Z" />
+</vector>

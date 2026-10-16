@@ -1,0 +1,6 @@
+{
+  "name": "ApexLog",
+  "description": "심레이싱 세션 및 베스트 랩타임 기록 관리 앱",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
