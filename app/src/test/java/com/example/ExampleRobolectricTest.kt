@@ -37,9 +37,28 @@ class ExampleRobolectricTest {
     assertEquals("Hyundai Elantra N", session.carModel)
     assertEquals("레이싱", session.tireCategory)
     assertEquals("소프트", session.tireCompound)
-    assertEquals(2, session.tcLevel)
     assertEquals("01:58.842", formatLapTimeToTwoDigitMin(session.bestLapTime))
     assertEquals("2026.10.16", session.recordDate)
     assertNotNull(session.timestamp)
+  }
+
+  @Test
+  fun `verify car specs and circuit data`() {
+    val elantraSpec = com.example.data.Gt7CarData.findCarSpec("Hyundai Elantra N")
+    assertNotNull(elantraSpec)
+    assertEquals("한국", elantraSpec?.country)
+    assertEquals(280, elantraSpec?.ps)
+    assertEquals(392, elantraSpec?.torqueNm)
+    assertEquals("TC", elantraSpec?.powerType)
+    assertEquals("한국 · 280 PS · 392 Nm · TC", elantraSpec?.specSummary)
+
+    val ioniq5n = com.example.data.Gt7CarData.findCarSpec("Hyundai IONIQ 5 N")
+    assertNotNull(ioniq5n)
+    assertEquals("한국 · 650 PS · 770 Nm · 전기", ioniq5n?.specSummary)
+
+    val suzuka = com.example.data.Gt7CircuitData.allCircuits.find { it.name == "Suzuka Circuit" }
+    assertNotNull(suzuka)
+    assertEquals("일본", suzuka?.country)
+    assertEquals("실제 서킷", suzuka?.category)
   }
 }

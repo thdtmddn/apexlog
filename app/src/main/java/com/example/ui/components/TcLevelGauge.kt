@@ -74,7 +74,7 @@ fun TcLevelGaugeCard(
         ) {
             Column {
                 Text(
-                    text = "TC Level (TRACTION CONTROL)",
+                    text = "TC Level",
                     color = Color(0xFF8C98A9),
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,

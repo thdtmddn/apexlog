@@ -1,18 +1,25 @@
 package com.example.ui.dialogs
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -24,14 +31,12 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,8 +51,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.data.Gt7Brand
 import com.example.data.Gt7CarData
+import com.example.data.Gt7CarSpec
 import com.example.ui.theme.ApexRed
 import com.example.ui.theme.DarkAsphalt
 import com.example.ui.theme.DarkBorder
@@ -55,45 +63,78 @@ import com.example.ui.theme.DarkCardSurface
 import com.example.ui.theme.DarkCardSurfaceElevated
 import com.example.ui.theme.TelemetryCyan
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CarSelectDialog(
     selectedCarName: String,
     onSelectCar: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedBrand by remember { mutableStateOf<Gt7Brand?>(null) }
     var searchQuery by remember { mutableStateOf("") }
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = DarkCardSurface,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(vertical = 10.dp)
-                    .size(width = 36.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(Color(0xFF6B7687))
-            )
-        },
-        modifier = Modifier.testTag("car_select_sheet")
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false
+        )
     ) {
-        Column(
+        // Intercept back button: return to brand list if brand is selected, or clear search, or dismiss
+        BackHandler {
+            if (searchQuery.isNotBlank()) {
+                searchQuery = ""
+            } else if (selectedBrand != null) {
+                selectedBrand = null
+            } else {
+                onDismiss()
+            }
+        }
+
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 680.dp)
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.65f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    if (selectedBrand != null) {
+                        selectedBrand = null
+                    } else {
+                        onDismiss()
+                    }
+                },
+            contentAlignment = Alignment.BottomCenter
         ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 640.dp)
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { /* Absorb clicks inside sheet */ }
+                    .testTag("car_select_sheet"),
+                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                color = DarkCardSurface,
+                border = BorderStroke(1.dp, DarkBorder)
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 680.dp)
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // Header
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -129,7 +170,7 @@ fun CarSelectDialog(
                     Column {
                         Text(
                             text = if (searchQuery.isNotBlank()) "차량 검색 결과"
-                            else selectedBrand?.name ?: "제조사 (브랜드) 선택",
+                            else selectedBrand?.name ?: "제조사 선택",
                             color = Color.White,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
@@ -185,8 +226,13 @@ fun CarSelectDialog(
                 // Search across all models
                 val searchResults = remember(searchQuery) {
                     Gt7CarData.allBrands.flatMap { brand ->
-                        brand.cars.filter { it.contains(searchQuery, ignoreCase = true) }
-                            .map { car -> brand to car }
+                        brand.cars.filter {
+                            it.name.contains(searchQuery, ignoreCase = true) ||
+                            it.country.contains(searchQuery, ignoreCase = true) ||
+                            it.powerType.contains(searchQuery, ignoreCase = true) ||
+                            brand.name.contains(searchQuery, ignoreCase = true) ||
+                            brand.koreanName.contains(searchQuery, ignoreCase = true)
+                        }.map { car -> brand to car }
                     }
                 }
 
@@ -211,13 +257,13 @@ fun CarSelectDialog(
                         }
                     } else {
                         items(searchResults) { (brand, car) ->
-                            val isSelected = car == selectedCarName
+                            val isSelected = car.name == selectedCarName
                             CarItemRow(
-                                carName = car,
+                                car = car,
                                 brandName = brand.name,
                                 isSelected = isSelected,
                                 onClick = {
-                                    onSelectCar(car)
+                                    onSelectCar(car.name)
                                     onDismiss()
                                 }
                             )
@@ -245,13 +291,13 @@ fun CarSelectDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(brandCars) { car ->
-                        val isSelected = car == selectedCarName
+                        val isSelected = car.name == selectedCarName
                         CarItemRow(
-                            carName = car,
+                            car = car,
                             brandName = selectedBrand?.name ?: "",
                             isSelected = isSelected,
                             onClick = {
-                                onSelectCar(car)
+                                onSelectCar(car.name)
                                 onDismiss()
                             }
                         )
@@ -260,6 +306,8 @@ fun CarSelectDialog(
             }
         }
     }
+    }
+}
 }
 
 @Composable
@@ -327,7 +375,7 @@ fun BrandItemRow(
 
 @Composable
 fun CarItemRow(
-    carName: String,
+    car: Gt7CarSpec,
     brandName: String,
     isSelected: Boolean,
     onClick: () -> Unit
@@ -350,17 +398,21 @@ fun CarItemRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
                 Text(
-                    text = carName,
+                    text = car.name,
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = brandName,
-                    color = Color(0xFF8692A3),
-                    fontSize = 11.sp
+                    text = car.specSummary,
+                    color = TelemetryCyan,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
                 )
             }
 

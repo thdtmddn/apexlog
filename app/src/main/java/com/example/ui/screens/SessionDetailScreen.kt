@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -48,12 +49,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.Gt7CarData
+import com.example.data.Gt7CircuitData
 import com.example.data.RacingSession
 import com.example.ui.components.HeroLapTimeDisplay
 import com.example.ui.components.TcLevelGaugeCard
@@ -75,6 +79,13 @@ fun SessionDetailScreen(
 ) {
     BackHandler { onBack() }
 
+    val circuitInfo = remember(session.circuitName) {
+        Gt7CircuitData.allCircuits.find { it.name.equals(session.circuitName, ignoreCase = true) }
+    }
+    val carSpec = remember(session.carModel) {
+        Gt7CarData.findCarSpec(session.carModel)
+    }
+
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
 
     if (showDeleteConfirmDialog) {
@@ -82,7 +93,7 @@ fun SessionDetailScreen(
             onDismissRequest = { showDeleteConfirmDialog = false },
             title = {
                 Text(
-                    text = "기록 Set 삭제",
+                    text = "기록 삭제",
                     color = Color.White,
                     fontWeight = FontWeight.Bold
                 )
@@ -153,14 +164,18 @@ fun SessionDetailScreen(
             )
         }
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
             // Track & Car Header Banner
             Card(
                 colors = CardDefaults.cardColors(containerColor = DarkCardSurface),
@@ -217,7 +232,7 @@ fun SessionDetailScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = "서킷 (CIRCUIT)",
                                 color = Color(0xFF8692A3),
@@ -228,9 +243,17 @@ fun SessionDetailScreen(
                             Text(
                                 text = session.circuitName,
                                 color = Color.White,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Black
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold
                             )
+                            if (circuitInfo != null) {
+                                Text(
+                                    text = "${circuitInfo.country} · ${circuitInfo.category}",
+                                    color = Color(0xFFCAD4DF),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
                     }
 
@@ -253,7 +276,7 @@ fun SessionDetailScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = "차량 (VEHICLE)",
                                 color = Color(0xFF8692A3),
@@ -263,10 +286,18 @@ fun SessionDetailScreen(
                             )
                             Text(
                                 text = session.carModel,
-                                color = Color(0xFFDCE4EE),
+                                color = Color.White,
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold
                             )
+                            if (carSpec != null) {
+                                Text(
+                                    text = carSpec.specSummary,
+                                    color = TelemetryCyan,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
                     }
                 }
@@ -343,26 +374,53 @@ fun SessionDetailScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+                // Bottom spacing so all content can be scrolled fully above the floating edit button
+                Spacer(modifier = Modifier.height(80.dp))
+            }
 
-            // Action Buttons Row: Edit and Delete
-            Button(
-                onClick = { onEdit(session) },
+            // Floating Edit Button at bottom
+            Box(
                 modifier = Modifier
+                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(50.dp)
-                    .testTag("detail_edit_button"),
-                colors = ButtonDefaults.buttonColors(containerColor = ApexRed),
-                shape = RoundedCornerShape(12.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                DarkAsphalt.copy(alpha = 0.88f),
+                                DarkAsphalt
+                            )
+                        )
+                    )
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = Color.White
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = "수정하기", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                OutlinedButton(
+                    onClick = { onEdit(session) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .testTag("detail_edit_button"),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = DarkAsphalt,
+                        contentColor = Color.White
+                    ),
+                    border = BorderStroke(1.dp, Color(0xFF4A5160)),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = Color.White
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "수정하기",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
+                }
             }
         }
     }

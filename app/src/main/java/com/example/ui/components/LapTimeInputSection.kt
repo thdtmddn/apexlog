@@ -259,36 +259,5 @@ fun LapTimeInputSection(
                 )
             }
         }
-
-        // Quick Minute Buttons
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            listOf("1분", "2분", "6분", "7분", "8분").forEach { label ->
-                val minVal = label.replace("분", "")
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (minuteStr == minVal) ApexRed.copy(alpha = 0.25f) else DarkCardSurfaceElevated)
-                        .border(
-                            0.8.dp,
-                            if (minuteStr == minVal) ApexRed else DarkBorder,
-                            RoundedCornerShape(6.dp)
-                        )
-                        .clickable { onMinuteChange(minVal) }
-                        .padding(vertical = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = label,
-                        color = if (minuteStr == minVal) Color.White else Color(0xFF9AA4B2),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-        }
     }
 }

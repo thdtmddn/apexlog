@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,16 +34,22 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -56,14 +64,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.Gt7CarData
+import com.example.data.Gt7CircuitData
 import com.example.data.RacingSession
 import com.example.ui.components.LapTimeInputSection
+import com.example.ui.components.PillDragHandle
 import com.example.ui.components.TcLevelBadge
 import com.example.ui.components.TireCompoundBadge
 import com.example.ui.components.getCompoundColor
@@ -78,7 +90,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddEditSessionDialog(
     sessionToEdit: RacingSession?,
@@ -96,7 +107,6 @@ fun AddEditSessionDialog(
     ) -> Unit
 ) {
     val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val todayStr = remember {
         SimpleDateFormat("yyyy.MM.dd", Locale.getDefault()).format(Date())
@@ -134,26 +144,19 @@ fun AddEditSessionDialog(
     var showCircuitPicker by remember { mutableStateOf(false) }
     var showCarPicker by remember { mutableStateOf(false) }
 
+    val currentCircuit = remember(circuitName) {
+        Gt7CircuitData.allCircuits.find { it.name.equals(circuitName, ignoreCase = true) }
+    }
+    val currentCarSpec = remember(carModel) {
+        Gt7CarData.findCarSpec(carModel)
+    }
+
     var circuitError by remember { mutableStateOf(false) }
     var carError by remember { mutableStateOf(false) }
     var dateError by remember { mutableStateOf(false) }
 
     val tireCategories = listOf("컴포트", "스포츠", "레이싱")
     val tireCompounds = listOf("소프트", "미디엄", "하드")
-
-    // Consume downward scroll on content so bottom sheet only dismisses when user drags the top handle
-    val blockContentDownScroll = remember {
-        object : NestedScrollConnection {
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset {
-                // Consume unconsumed downward scroll on content to prevent accidental sheet dismiss
-                return if (available.y > 0) available else Offset.Zero
-            }
-        }
-    }
 
     // DatePicker
     val calendar = Calendar.getInstance()
@@ -171,37 +174,61 @@ fun AddEditSessionDialog(
         )
     }
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = DarkCardSurface,
-        dragHandle = {
-            // 회색 작은 알약형 드래그 핸들 (상단을 잡고 내렸을 때만 창이 닫힘)
-            Box(
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 8.dp)
-                    .size(width = 38.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(Color(0xFF6B7687))
-            )
-        },
-        modifier = Modifier.testTag("add_edit_session_sheet")
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false
+        )
     ) {
-        Column(
+        BackHandler {
+            onDismiss()
+        }
+
+        BoxWithConstraints(
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 730.dp)
-                .nestedScroll(blockContentDownScroll)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.65f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) { onDismiss() },
+            contentAlignment = Alignment.BottomCenter
         ) {
-            // Header: '기록 추가' 또는 '기록 수정'
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            val maxDialogHeight = maxHeight * 0.90f
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 640.dp)
+                    .heightIn(max = maxDialogHeight)
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { /* Absorb clicks inside sheet */ }
+                    .testTag("add_edit_session_sheet"),
+                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                color = DarkCardSurface,
+                border = BorderStroke(1.dp, DarkBorder)
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // Pill handle at top: touch and pull down to dismiss
+                    PillDragHandle(onDismiss = onDismiss)
+
+                    // Header: '기록 추가' 또는 '기록 수정'
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -309,23 +336,12 @@ fun AddEditSessionDialog(
 
             // 서킷: 리스트 선택 방식 (하단 작은 선택 바 제거)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "서킷",
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "GT7 공식 코스 선택",
-                        color = Color(0xFF8692A3),
-                        fontSize = 11.sp
-                    )
-                }
+                Text(
+                    text = "서킷",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
 
                 Box(
                     modifier = Modifier
@@ -359,9 +375,10 @@ fun AddEditSessionDialog(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "탭하여 전체 40+ 코스 중 선택",
-                                    color = Color(0xFF8692A3),
-                                    fontSize = 11.sp
+                                    text = currentCircuit?.let { "${it.country} · ${it.category}" } ?: "서킷 국가명 · 코스 종류",
+                                    color = if (currentCircuit != null) ApexRed else Color(0xFF8692A3),
+                                    fontSize = 12.sp,
+                                    fontWeight = if (currentCircuit != null) FontWeight.Medium else FontWeight.Normal
                                 )
                             }
                         }
@@ -385,23 +402,12 @@ fun AddEditSessionDialog(
 
             // 차량: 브랜드 -> 차종 선택 방식 (하단 작은 선택 바 제거)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "차량",
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "브랜드별 차종 선택",
-                        color = Color(0xFF8692A3),
-                        fontSize = 11.sp
-                    )
-                }
+                Text(
+                    text = "차량",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
 
                 Box(
                     modifier = Modifier
@@ -435,9 +441,10 @@ fun AddEditSessionDialog(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "탭하여 제조사별 차종 목록 열기",
-                                    color = Color(0xFF8692A3),
-                                    fontSize = 11.sp
+                                    text = currentCarSpec?.specSummary ?: "국가 · PS · Nm · 구동방식",
+                                    color = if (currentCarSpec != null) TelemetryCyan else Color(0xFF8692A3),
+                                    fontSize = 12.sp,
+                                    fontWeight = if (currentCarSpec != null) FontWeight.Medium else FontWeight.Normal
                                 )
                             }
                         }
@@ -587,7 +594,7 @@ fun AddEditSessionDialog(
                     ) {
                         Column {
                             Text(
-                                text = "TC Level (Traction Control)",
+                                text = "TC Level",
                                 color = Color.White,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
@@ -747,8 +754,12 @@ fun AddEditSessionDialog(
                     fontWeight = FontWeight.Bold
                 )
             }
+
+            Spacer(modifier = Modifier.height(32.dp))
         }
     }
+    }
+}
 
     if (showCircuitPicker) {
         CircuitSelectDialog(

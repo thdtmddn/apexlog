@@ -27,12 +27,16 @@ import com.example.ui.dialogs.AddEditSessionDialog
 import com.example.ui.screens.MainLogScreen
 import com.example.ui.screens.SessionDetailScreen
 import com.example.ui.theme.ApexLogTheme
+import androidx.activity.SystemBarStyle
 import com.example.ui.theme.DarkAsphalt
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
 
         val database = RacingDatabase.getDatabase(this)
         val repository = RacingRepository(database.racingSessionDao())
